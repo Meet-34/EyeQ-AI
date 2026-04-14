@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drowsiness Detection — Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<!-- ===== Navigation ===== -->
+<nav>
+  <div class="nav-brand">
+    <span class="dot"></span>
+    DrowsyGuard
+  </div>
+  <div class="nav-links">
+    <a href="/">Live Monitor</a>
+    <a href="/dashboard" class="active">Dashboard</a>
+  </div>
+</nav>
+
+<div class="container">
+
+  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+    <div>
+      <h1>Analytics Dashboard</h1>
+      <p>Aggregated session data and event history.</p>
+    </div>
+    <button class="btn btn-accent" onclick="loadDashboard()">&#8635; Refresh</button>
+  </div>
+
+  <!-- ===== Stat cards ===== -->
+  <div class="stat-grid" id="statGrid">
+    <div class="stat-card">
+      <div class="stat-num color-accent" id="totalEvents">—</div>
+      <div class="stat-label">Total Events Logged</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num color-success" id="focusedCount">—</div>
+      <div class="stat-label">Focused Events</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num color-danger" id="drowsyCount">—</div>
+      <div class="stat-label">Drowsiness Events</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num color-warning" id="inattentiveCount">—</div>
+      <div class="stat-label">Inattention Events</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-num color-accent" id="avgScore">—</div>
+      <div class="stat-label">Avg Attention Score</div>
+    </div>
+  </div>
+
+  <!-- ===== Charts ===== -->
+  <div class="chart-grid">
+
+    <!-- Doughnut: event distribution -->
+    <div class="chart-wrap">
+      <div class="card-title">Event Distribution</div>
+      <canvas id="doughnutChart"></canvas>
+    </div>
+
+    <!-- Line: attention score over time -->
+    <div class="chart-wrap">
+      <div class="card-title">Attention Score Over Time</div>
+      <canvas id="lineChart"></canvas>
+    </div>
+
+    <!-- Bar: events by status over time -->
+    <div class="chart-wrap" style="grid-column:1/-1;">
+      <div class="card-title">Status Timeline (last 50 events)</div>
+      <canvas id="barChart"></canvas>
+    </div>
+
+  </div>
+
+  <!-- ===== Recent log table ===== -->
+  <div class="card" style="margin-bottom:32px;">
+    <div class="card-title">Full Event Log (last 200)</div>
+    <div style="overflow-x:auto; max-height:400px; overflow-y:auto;">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>Events</th>
+            <th>Timestamp</th>
+            <th>Status</th>
+            <th>EAR</th>
+            <th>Attention Score</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">Loading…</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+/* =========================================================
+   dashboard.js (inline) — loads summary + logs, renders charts
+   ========================================================= */
+
+// Chart.js global defaults — dark theme
+Chart.defaults.color           = "#8892a4";
+Chart.defaults.borderColor     = "#2e3347";
+Chart.defaults.font.family     = "Inter, system-ui, sans-serif";
+Chart.defaults.font.size       = 12;
+
+let doughnutChart, lineChart, barChart;
+
+const COLORS = {
+  focused:     { bg: "rgba(34,197,94,0.8)",  border: "#22c55e" },
+  drowsy:      { bg: "rgba(239,68,68,0.8)",  border: "#ef4444" },
+  inattentive: { bg: "rgba(245,158,11,0.8)", border: "#f59e0b" },
+};
+
+// ---- Fetch & render ----
+
+async function loadDashboard() {
+  try {
+    const [summaryRes, logsRes] = await Promise.all([
+      fetch("/summary"),
+      fetch("/logs"),
+    ]);
+    const summary = await summaryRes.json();
+    const logs    = await logsRes.json();
+
+    renderStats(summary);
+    renderDoughnut(summary);
+    renderLine(summary.recent_events);
+    renderBar(summary.recent_events);
+    renderLogTable(logs);
+  } catch (err) {
+    console.error("Dashboard load error:", err);
+  }
+}
+
+// ---- Stat cards ----
+
+function renderStats(s) {
+  document.getElementById("totalEvents").textContent      = s.total_events;
+  document.getElementById("focusedCount").textContent     = s.focused_count;
+  document.getElementById("drowsyCount").textContent      = s.drowsy_count;
+  document.getElementById("inattentiveCount").textContent = s.inattentive_count;
+  document.getElementById("avgScore").textContent         = s.avg_attention_score;
+}
+
+// ---- Doughnut chart ----
+
+function renderDoughnut(s) {
+  const ctx = document.getElementById("doughnutChart").getContext("2d");
+  const data = {
+    labels: ["Focused", "Drowsy", "Inattentive"],
+    datasets: [{
+      data: [s.focused_count, s.drowsy_count, s.inattentive_count],
+      backgroundColor: [COLORS.focused.bg, COLORS.drowsy.bg, COLORS.inattentive.bg],
+      borderColor:     [COLORS.focused.border, COLORS.drowsy.border, COLORS.inattentive.border],
+      borderWidth: 2,
+      hoverOffset: 8,
+    }],
+  };
+
+  if (doughnutChart) doughnutChart.destroy();
+  doughnutChart = new Chart(ctx, {
+    type: "doughnut",
+    data,
+    options: {
+      responsive: true,
+      cutout: "62%",
+      plugins: {
+        legend: { position: "bottom", labels: { padding: 16 } },
+        tooltip: { callbacks: {
+          label: (ctx) => ` ${ctx.label}: ${ctx.parsed} events`
+        }},
+      },
+    },
+  });
+}
+
+// ---- Line chart (attention score over time) ----
+
+function renderLine(events) {
+  const ctx = document.getElementById("lineChart").getContext("2d");
+  const labels = events.map(e => e.timestamp.slice(11, 19));  // HH:MM:SS
+  const scores = events.map(e => e.attention_score ?? 0);
+
+  if (lineChart) lineChart.destroy();
+  lineChart = new Chart(ctx, {
+    type: "line",
+    data: {
+      labels,
+      datasets: [{
+        label: "Attention Score",
+        data: scores,
+        borderColor: "#4f8ef7",
+        backgroundColor: "rgba(79,142,247,0.15)",
+        fill: true,
+        tension: 0.4,
+        pointRadius: 2,
+        pointHoverRadius: 5,
+      }],
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: { min: 0, max: 100, grid: { color: "#2e3347" } },
+        x: { ticks: { maxTicksLimit: 8 }, grid: { color: "#2e3347" } },
+      },
+      plugins: { legend: { display: false } },
+    },
+  });
+}
+
+// ---- Bar chart (status per event) ----
+
+function renderBar(events) {
+  const ctx = document.getElementById("barChart").getContext("2d");
+  const labels = events.map(e => e.timestamp.slice(11, 19));
+
+  // Encode status as a numeric y-value for bar chart
+  const statusToY = { focused: 1, drowsy: 3, inattentive: 2 };
+  const bgColors  = events.map(e => COLORS[e.status]?.bg    ?? "#666");
+  const bdColors  = events.map(e => COLORS[e.status]?.border ?? "#666");
+  const values    = events.map(e => statusToY[e.status] ?? 0);
+
+  if (barChart) barChart.destroy();
+  barChart = new Chart(ctx, {
+    type: "bar",
+    data: {
+      labels,
+      datasets: [{
+        label: "Status",
+        data: values,
+        backgroundColor: bgColors,
+        borderColor:     bdColors,
+        borderWidth: 1,
+        borderRadius: 4,
+        barPercentage: 0.7,
+      }],
+    },
+    options: {
+      responsive: true,
+      scales: {
+        y: {
+          ticks: {
+            callback: v => ({ 1:"Focused", 2:"Inattentive", 3:"Drowsy" }[v] ?? ""),
+            stepSize: 1,
+          },
+          min: 0, max: 3,
+          grid: { color: "#2e3347" },
+        },
+        x: {
+          ticks: { maxTicksLimit: 12 },
+          grid:  { display: false },
+        },
+      },
+      plugins: { legend: { display: false } },
+    },
+  });
+}
+
+// ---- Log table ----
+
+function renderLogTable(logs) {
+  const tbody = document.getElementById("logBody");
+  if (!logs.length) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">No data yet. Start a session first.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = logs.map(row => `
+    <tr>
+      <td style="color:var(--text-muted)">${row.id}</td>
+      <td>${new Date(row.timestamp.replace('T', ' ')).toLocaleString([], {
+      day: '2-digit',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit'
+      })}</td>
+      <td><span class="pill pill-${row.status}">${row.status}</span></td>
+      <td>${row.ear_value ?? "—"}</td>
+      <td>${row.attention_score ?? "—"}</td>
+    </tr>
+  `).join("");
+}
+
+// ---- Init ----
+loadDashboard();
+// Auto-refresh every 15 seconds
+setInterval(loadDashboard, 15000);
+</script>
+
+</body>
+</html>

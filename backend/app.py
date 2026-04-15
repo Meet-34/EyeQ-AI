@@ -59,13 +59,13 @@ engine.start()
 @app.route("/")
 def index():
     """Serve the main monitoring page."""
-    return send_from_directory(FRONTEND_DIR, "index.html")
+    return send_from_directory(FRONTEND_DIR, "index1.html")
 
 
 @app.route("/dashboard")
 def dashboard():
     """Serve the analytics dashboard page."""
-    return send_from_directory(FRONTEND_DIR, "dashboard.html")
+    return send_from_directory(FRONTEND_DIR, "dashboard1.html")
 
 
 @app.route("/<path:filename>")

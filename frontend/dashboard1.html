@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Drowsiness Detection — Dashboard</title>
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="dashboard1.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
@@ -15,7 +15,7 @@
 <nav>
   <div class="nav-brand">
     <span class="dot"></span>
-    DrowsyGuard
+    EyeQ
   </div>
   <div class="nav-links">
     <a href="/">Live Monitor</a>
@@ -25,10 +25,10 @@
 
 <div class="container">
 
-  <div class="page-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+  <div class="page-header">
     <div>
       <h1>Analytics Dashboard</h1>
-      <p>Aggregated session data and event history.</p>
+      <!-- <p>Aggregated session data and event history.</p> -->
     </div>
     <button class="btn btn-accent" onclick="loadDashboard()">&#8635; Refresh</button>
   </div>
@@ -60,19 +60,16 @@
   <!-- ===== Charts ===== -->
   <div class="chart-grid">
 
-    <!-- Doughnut: event distribution -->
     <div class="chart-wrap">
       <div class="card-title">Event Distribution</div>
       <canvas id="doughnutChart"></canvas>
     </div>
 
-    <!-- Line: attention score over time -->
     <div class="chart-wrap">
       <div class="card-title">Attention Score Over Time</div>
       <canvas id="lineChart"></canvas>
     </div>
 
-    <!-- Bar: events by status over time -->
     <div class="chart-wrap" style="grid-column:1/-1;">
       <div class="card-title">Status Timeline (last 50 events)</div>
       <canvas id="barChart"></canvas>
@@ -81,13 +78,13 @@
   </div>
 
   <!-- ===== Recent log table ===== -->
-  <div class="card" style="margin-bottom:32px;">
+  <div class="card">
     <div class="card-title">Full Event Log (last 200)</div>
     <div style="overflow-x:auto; max-height:400px; overflow-y:auto;">
       <table class="log-table">
         <thead>
           <tr>
-            <th>Events</th>
+            <th>#</th>
             <th>Timestamp</th>
             <th>Status</th>
             <th>EAR</th>
@@ -108,11 +105,10 @@
    dashboard.js (inline) — loads summary + logs, renders charts
    ========================================================= */
 
-// Chart.js global defaults — dark theme
-Chart.defaults.color           = "#8892a4";
-Chart.defaults.borderColor     = "#2e3347";
-Chart.defaults.font.family     = "Inter, system-ui, sans-serif";
-Chart.defaults.font.size       = 12;
+Chart.defaults.color        = "#8892a4";
+Chart.defaults.borderColor  = "#2e3347";
+Chart.defaults.font.family  = "Inter, system-ui, sans-serif";
+Chart.defaults.font.size    = 12;
 
 let doughnutChart, lineChart, barChart;
 
@@ -121,8 +117,6 @@ const COLORS = {
   drowsy:      { bg: "rgba(239,68,68,0.8)",  border: "#ef4444" },
   inattentive: { bg: "rgba(245,158,11,0.8)", border: "#f59e0b" },
 };
-
-// ---- Fetch & render ----
 
 async function loadDashboard() {
   try {
@@ -143,8 +137,6 @@ async function loadDashboard() {
   }
 }
 
-// ---- Stat cards ----
-
 function renderStats(s) {
   document.getElementById("totalEvents").textContent      = s.total_events;
   document.getElementById("focusedCount").textContent     = s.focused_count;
@@ -152,8 +144,6 @@ function renderStats(s) {
   document.getElementById("inattentiveCount").textContent = s.inattentive_count;
   document.getElementById("avgScore").textContent         = s.avg_attention_score;
 }
-
-// ---- Doughnut chart ----
 
 function renderDoughnut(s) {
   const ctx = document.getElementById("doughnutChart").getContext("2d");
@@ -167,7 +157,6 @@ function renderDoughnut(s) {
       hoverOffset: 8,
     }],
   };
-
   if (doughnutChart) doughnutChart.destroy();
   doughnutChart = new Chart(ctx, {
     type: "doughnut",
@@ -185,13 +174,10 @@ function renderDoughnut(s) {
   });
 }
 
-// ---- Line chart (attention score over time) ----
-
 function renderLine(events) {
   const ctx = document.getElementById("lineChart").getContext("2d");
-  const labels = events.map(e => e.timestamp.slice(11, 19));  // HH:MM:SS
+  const labels = events.map(e => e.timestamp.slice(11, 19));
   const scores = events.map(e => e.attention_score ?? 0);
-
   if (lineChart) lineChart.destroy();
   lineChart = new Chart(ctx, {
     type: "line",
@@ -219,18 +205,13 @@ function renderLine(events) {
   });
 }
 
-// ---- Bar chart (status per event) ----
-
 function renderBar(events) {
   const ctx = document.getElementById("barChart").getContext("2d");
-  const labels = events.map(e => e.timestamp.slice(11, 19));
-
-  // Encode status as a numeric y-value for bar chart
+  const labels    = events.map(e => e.timestamp.slice(11, 19));
   const statusToY = { focused: 1, drowsy: 3, inattentive: 2 };
-  const bgColors  = events.map(e => COLORS[e.status]?.bg    ?? "#666");
+  const bgColors  = events.map(e => COLORS[e.status]?.bg     ?? "#666");
   const bdColors  = events.map(e => COLORS[e.status]?.border ?? "#666");
   const values    = events.map(e => statusToY[e.status] ?? 0);
-
   if (barChart) barChart.destroy();
   barChart = new Chart(ctx, {
     type: "bar",
@@ -267,8 +248,6 @@ function renderBar(events) {
   });
 }
 
-// ---- Log table ----
-
 function renderLogTable(logs) {
   const tbody = document.getElementById("logBody");
   if (!logs.length) {
@@ -279,10 +258,7 @@ function renderLogTable(logs) {
     <tr>
       <td style="color:var(--text-muted)">${row.id}</td>
       <td>${new Date(row.timestamp.replace('T', ' ')).toLocaleString([], {
-      day: '2-digit',
-      month: 'short',
-      hour: '2-digit',
-      minute: '2-digit'
+        day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
       })}</td>
       <td><span class="pill pill-${row.status}">${row.status}</span></td>
       <td>${row.ear_value ?? "—"}</td>
@@ -291,9 +267,7 @@ function renderLogTable(logs) {
   `).join("");
 }
 
-// ---- Init ----
 loadDashboard();
-// Auto-refresh every 15 seconds
 setInterval(loadDashboard, 15000);
 </script>
 

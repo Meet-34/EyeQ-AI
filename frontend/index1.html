@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drowsiness Detection — Live Monitor</title>
+  <link rel="stylesheet" href="index1.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+<!-- ===== Navigation ===== -->
+<nav>
+  <div class="nav-brand">
+    <span class="dot"></span>
+    EyeQ
+  </div>
+  <div class="nav-links">
+    <a href="/" class="active">Live Monitor</a>
+    <a href="/dashboard">Dashboard</a>
+  </div>
+</nav>
+
+<!-- ===== Main layout ===== -->
+<div class="container">
+
+  <!-- Alert banner -->
+  <div class="alert-banner" id="alertBanner">
+    <span class="alert-icon">&#9888;</span>
+    <span id="alertText">Alert detected!</span>
+    <button class="dismiss-btn" onclick="dismissAlert()" title="Dismiss">&#x2715;</button>
+  </div>
+
+  <!-- 2-column: camera (left) + status/metrics (right) -->
+  <div class="main-grid">
+
+    <!-- LEFT: CAMERA -->
+    <div class="card video-card">
+      <img id="video-frame" src="/video_feed" alt="Live webcam feed" />
+    </div>
+
+    <!-- RIGHT: STATUS + METRICS -->
+    <div class="right-panel">
+
+      <!-- Current Status -->
+      <div class="card">
+        <div class="card-title">Current Status</div>
+
+        <div class="status-section">
+          <div class="status-badge status-no_face" id="statusBadge">
+            <span class="badge-dot"></span>
+            <span id="statusText">No Face Detected</span>
+          </div>
+
+          <div class="score-ring-wrap">
+            <div class="score-ring">
+              <svg viewBox="0 0 100 100">
+                <circle class="track" cx="50" cy="50" r="45"/>
+                <circle class="fill"  cx="50" cy="50" r="45" id="scoreArc"/>
+              </svg>
+              <div class="score-text" id="scoreText">100</div>
+            </div>
+            <span class="score-label">Attention Score</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Metrics -->
+      <div class="card1">
+        <div class="card-title">Live Metrics</div>
+        <div class="metrics-row">
+          <div class="metric-card">
+            <div class="metric-label">EAR</div>
+            <div class="metric-value" id="earVal">0.359</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">MAR</div>
+            <div class="metric-value" id="marVal">0.718</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Yaw</div>
+            <div class="metric-value" id="yawVal">-0.156</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Score</div>
+            <div class="metric-value" id="scoreVal">100</div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /right-panel -->
+  </div><!-- /main-grid -->
+
+  <!-- Recent Events -->
+  <div class="card">
+    <div class="card-title">Recent Events (last 20)</div>
+    <div class="log-table-wrap">
+      <table class="log-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Timestamp</th>
+            <th>Status</th>
+            <th>EAR</th>
+            <th>Score</th>
+          </tr>
+        </thead>
+        <tbody id="logBody">
+          <tr>
+            <td colspan="5" style="text-align:center;color:var(--text-muted);padding:24px;">
+              Loading…
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<audio id="alertSound" preload="auto">
+  <source src="/static/alert.mp3" type="audio/mpeg" />
+</audio>
+
+<script src="script.js"></script>
+</body>
+</html>
